@@ -14,6 +14,7 @@ import type {
 } from './types'
 import { POSITION_LABELS } from './types'
 import { courtSize, COURT_SPECS } from './court'
+import { simulateFrame } from './rules'
 
 export interface NewPlayOptions {
   name: string
@@ -110,37 +111,11 @@ export function emptyFrame(positions: Record<string, Point>, ball: BallState): F
   }
 }
 
-/** End-of-frame state: players moved along their actions, ball with its final holder. */
+/** End-of-frame state: players moved along their actions, ball with its final
+ *  holder. Respects the rules engine — skipped actions move nothing. */
 export function frameEndState(frame: Frame): { positions: Record<string, Point>; ball: BallState } {
-  const positions = { ...frame.positions }
-  let ball: BallState = { ...frame.ball }
-
-  for (const group of frame.timeline) {
-    for (const id of group) {
-      const a = frame.actions.find((x) => x.id === id)
-      if (!a || a.isOption) continue
-      const end = a.path[a.path.length - 1]
-      switch (a.kind) {
-        case 'move':
-        case 'dribble':
-          if (a.from) positions[a.from] = { ...end }
-          break
-        case 'pass':
-          if (a.to) ball = { holder: a.to, pos: null }
-          else ball = { holder: null, pos: { ...end } }
-          break
-        case 'handoff':
-          if (a.to) ball = { holder: a.to, pos: null }
-          break
-        case 'screen':
-          if (a.from) positions[a.from] = { ...end }
-          break
-        case 'shoot':
-          break
-      }
-    }
-  }
-  return { positions, ball }
+  const sim = simulateFrame(frame)
+  return { positions: sim.endPositions, ball: sim.endBall }
 }
 
 /** New frame continuing from where `prev` ended. */

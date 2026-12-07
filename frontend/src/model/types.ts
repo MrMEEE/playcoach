@@ -63,6 +63,8 @@ export interface Frame {
   timeline: string[][]
   /** Rich-text (HTML subset) instructions for this frame. */
   instructions: string
+  /** Player ids whose jump from the previous frame is intentional. */
+  acceptedJumps?: string[]
 }
 
 export interface PlayDocument {

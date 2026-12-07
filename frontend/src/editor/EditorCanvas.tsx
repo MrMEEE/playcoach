@@ -9,6 +9,7 @@ import {
   simplifyPath,
 } from '../model/playdoc'
 import { rimCenter } from '../model/court'
+import { simulateFrame } from '../model/rules'
 import { useEditor, type Selection } from '../store/editor'
 import CourtSVG from '../components/CourtSVG'
 import FrameScene from '../components/FrameScene'
@@ -328,6 +329,7 @@ export default function EditorCanvas() {
         onEntityPointerDown={onEntityPointerDown}
         draft={draft}
         snapTarget={snapTarget}
+        statuses={simulateFrame(frame).statuses}
       />
       {selectedAction && selectedAction.kind !== 'handoff' && (
         <g>

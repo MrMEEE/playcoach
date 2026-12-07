@@ -5,6 +5,8 @@ import { advanceFrame, removeActionFromFrame, removePlayerEverywhere } from '../
 import Toolbar, { TOOLS } from './Toolbar'
 import FrameStrip from './FrameStrip'
 import EditorCanvas from './EditorCanvas'
+import TimelinePanel from './TimelinePanel'
+import PlaybackOverlay from './PlaybackOverlay'
 
 export default function EditorPage() {
   const { id } = useParams<{ id: string }>()
@@ -23,7 +25,8 @@ export default function EditorPage() {
     redo,
   } = useEditor()
   const [notFound, setNotFound] = useState(false)
-  const [showInstructions, setShowInstructions] = useState(false)
+  const [panel, setPanel] = useState<'none' | 'instructions' | 'timeline'>('timeline')
+  const [playback, setPlayback] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -139,9 +142,17 @@ export default function EditorPage() {
           Frame {frameIndex + 1}/{play.doc.frames.length}
         </span>
         <button
-          onClick={() => setShowInstructions((v) => !v)}
+          onClick={() => setPanel(panel === 'timeline' ? 'none' : 'timeline')}
           className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-            showInstructions ? 'bg-orange-600 text-white' : 'text-zinc-400 hover:bg-zinc-800'
+            panel === 'timeline' ? 'bg-orange-600 text-white' : 'text-zinc-400 hover:bg-zinc-800'
+          }`}
+        >
+          Timeline
+        </button>
+        <button
+          onClick={() => setPanel(panel === 'instructions' ? 'none' : 'instructions')}
+          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+            panel === 'instructions' ? 'bg-orange-600 text-white' : 'text-zinc-400 hover:bg-zinc-800'
           }`}
         >
           Instructions
@@ -220,7 +231,9 @@ export default function EditorPage() {
           </div>
         </main>
 
-        {showInstructions && (
+        {panel === 'timeline' && <TimelinePanel onPlay={() => setPlayback(true)} />}
+
+        {panel === 'instructions' && (
           <aside className="flex w-72 flex-col border-l border-zinc-800 bg-zinc-900/60 p-3">
             <h3 className="mb-2 text-sm font-semibold text-zinc-300">
               Frame {frameIndex + 1} instructions
@@ -240,6 +253,8 @@ export default function EditorPage() {
           </aside>
         )}
       </div>
+
+      {playback && <PlaybackOverlay doc={play.doc} onClose={() => setPlayback(false)} />}
     </div>
   )
 }

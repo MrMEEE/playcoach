@@ -1,5 +1,6 @@
 import type { Action, Frame, PlayDocument, Point } from '../model/types'
 import { pathToSvg, zigzagPath } from '../model/playdoc'
+import type { ActionStatus } from '../model/rules'
 import type { Selection } from '../store/editor'
 
 export const OFFENSE_COLOR = '#ea580c'
@@ -18,6 +19,8 @@ interface FrameSceneProps {
   draft?: { kind: Action['kind']; path: Point[] } | null
   /** Highlighted snap target player id while drawing. */
   snapTarget?: string | null
+  /** Rules-engine statuses (shows ! marks on skipped actions). */
+  statuses?: Record<string, ActionStatus>
 }
 
 function actionStroke(kind: Action['kind']): {
@@ -41,10 +44,12 @@ function actionStroke(kind: Action['kind']): {
 function ActionPath({
   action,
   selected,
+  status,
   onPointerDown,
 }: {
   action: Action
   selected?: boolean
+  status?: ActionStatus
   onPointerDown?: (e: React.PointerEvent) => void
 }) {
   const { dash, marker } = actionStroke(action.kind)
@@ -97,8 +102,21 @@ function ActionPath({
           ?
         </text>
       )}
+      {status?.kind === 'skipped' && (
+        <g transform={`translate(${midpoint(action.path).x} ${midpoint(action.path).y})`}>
+          <title>Action skipped: {status.reason}</title>
+          <circle r={0.32} fill="#f59e0b" />
+          <text textAnchor="middle" dominantBaseline="middle" y={0.03} fontSize={0.45} fontWeight={800} fill="#451a03">
+            !
+          </text>
+        </g>
+      )}
     </g>
   )
+}
+
+function midpoint(path: Point[]): Point {
+  return path[Math.floor(path.length / 2)] ?? { x: 0, y: 0 }
 }
 
 function PlayerToken({
@@ -161,6 +179,7 @@ export default function FrameScene({
   onEntityPointerDown,
   draft,
   snapTarget,
+  statuses,
 }: FrameSceneProps) {
   const interactive = !!onEntityPointerDown
 
@@ -197,6 +216,7 @@ export default function FrameScene({
           key={a.id}
           action={a}
           selected={selection?.type === 'action' && selection.id === a.id}
+          status={statuses?.[a.id]}
           onPointerDown={
             interactive
               ? (e) => onEntityPointerDown!({ type: 'action', id: a.id }, e)
