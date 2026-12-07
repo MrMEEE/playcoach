@@ -49,14 +49,14 @@ Apply the runtime with the immutable image references:
 oc process --local -f deploy/openshift/app.yaml \
   -p API_IMAGE=API_IMAGE_WITH_DIGEST \
   -p WEB_IMAGE=WEB_IMAGE_WITH_DIGEST \
+  -p STORAGE_CLASS=YOUR_STORAGE_CLASS \
   -p ROUTE_HOST=playcoach.apps.YOUR_CLUSTER_DOMAIN | oc apply -f -
 oc rollout status deployment/playcoach-api
 oc rollout status deployment/playcoach-web
 ```
 
-The PVC uses the cluster's default StorageClass. `FRONTEND_URL` is derived from
-`ROUTE_HOST` and is used in share links, the team-app manifest and push
-notification payloads.
+`FRONTEND_URL` is derived from `ROUTE_HOST` and is used in share links, the
+team-app manifest and push notification payloads.
 
 ## Releases
 

@@ -15,6 +15,9 @@ parameters:
     required: true
   - name: ROUTE_HOST
     value: playcoach.apps.okd.outerrim.lan
+  - name: STORAGE_CLASS
+    description: StorageClass for the data PVC (cluster-specific)
+    required: true
   - name: DATA_SIZE
     value: 1Gi
   - name: NOTIFY_DEBOUNCE_SECONDS
@@ -24,6 +27,7 @@ objects:
     kind: PersistentVolumeClaim
     metadata: {name: playcoach-data}
     spec:
+      storageClassName: "${STORAGE_CLASS}"
       accessModes: [ReadWriteOnce]
       resources: {requests: {storage: "${DATA_SIZE}"}}
 
