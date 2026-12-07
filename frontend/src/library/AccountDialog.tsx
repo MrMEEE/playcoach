@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { clearAuth, getUser, login, signup } from '../api'
+import { clearAuth, getUser, login, resendVerification, signup } from '../api'
 import { getSyncStatus, onSyncChange, syncNow } from '../sync'
 
 export default function AccountDialog({ onClose }: { onClose: () => void }) {
   const [user, setUser] = useState(getUser())
-  const [mode, setMode] = useState<'login' | 'signup'>('signup')
+  const [mode, setMode] = useState<'login' | 'signup' | 'check-email'>('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [needsVerify, setNeedsVerify] = useState(false)
+  const [resent, setResent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [, force] = useState(0)
 
@@ -17,15 +19,34 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
   const submit = async () => {
     setBusy(true)
     setError(null)
+    setNeedsVerify(false)
     try {
-      const u = mode === 'signup' ? await signup(email, password, username) : await login(email, password)
-      setUser(u)
-      void syncNow()
+      if (mode === 'signup') {
+        const res = await signup(email, password, username)
+        if (res.verification_required) {
+          setMode('check-email')
+        } else {
+          setUser(getUser())
+          void syncNow()
+        }
+      } else {
+        const u = await login(email, password)
+        setUser(u)
+        void syncNow()
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+      const msg = e instanceof Error ? e.message : 'Something went wrong'
+      setError(msg)
+      if (msg.toLowerCase().includes('verify')) setNeedsVerify(true)
     } finally {
       setBusy(false)
     }
+  }
+
+  const resend = async () => {
+    await resendVerification(email)
+    setResent(true)
+    setTimeout(() => setResent(false), 4000)
   }
 
   const { status, lastSyncedAt } = getSyncStatus()
@@ -70,6 +91,23 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           </>
+        ) : mode === 'check-email' ? (
+          <>
+            <h2 className="mb-1 text-lg font-semibold">Check your email</h2>
+            <p className="mb-4 text-sm text-zinc-400">
+              We sent a verification link to <span className="font-medium text-zinc-200">{email}</span>.
+              Open it to activate your account — it logs you in right away.
+            </p>
+            <button
+              onClick={() => void resend()}
+              className="w-full rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
+            >
+              {resent ? 'Sent again ✓' : "Didn't get it? Send again"}
+            </button>
+            <button onClick={onClose} className="mt-2 w-full rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-500">
+              Done
+            </button>
+          </>
         ) : (
           <>
             <h2 className="mb-1 text-lg font-semibold">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
@@ -104,6 +142,14 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
               />
             </div>
             {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
+            {needsVerify && (
+              <button
+                onClick={() => void resend()}
+                className="mt-2 w-full rounded-xl border border-zinc-700 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+              >
+                {resent ? 'Verification email sent ✓' : 'Resend verification email'}
+              </button>
+            )}
             <button
               onClick={() => void submit()}
               disabled={busy || !email || password.length < 6}

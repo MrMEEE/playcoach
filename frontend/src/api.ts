@@ -68,14 +68,38 @@ export class ApiError extends Error {
 
 // ---------- auth ----------
 
-export async function signup(email: string, password: string, username = ''): Promise<AuthUser> {
-  const res = await request<{ token: string; user_id: string; email: string; username: string }>(
+export interface SignupResult {
+  verification_required: boolean
+  email: string
+  token?: string | null
+  user_id?: string | null
+  username?: string | null
+}
+
+export async function signup(email: string, password: string, username = ''): Promise<SignupResult> {
+  const res = await request<SignupResult>(
     '/api/auth/signup',
     { method: 'POST', body: JSON.stringify({ email, password, username }) },
     false,
   )
+  if (!res.verification_required && res.token) {
+    setAuth(res.token, { user_id: res.user_id!, email: res.email, username: res.username ?? '' })
+  }
+  return res
+}
+
+export async function verifyEmail(token: string): Promise<AuthUser> {
+  const res = await request<{ token: string; user_id: string; email: string; username: string }>(
+    '/api/auth/verify',
+    { method: 'POST', body: JSON.stringify({ token }) },
+    false,
+  )
   setAuth(res.token, res)
   return res
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  await request('/api/auth/resend', { method: 'POST', body: JSON.stringify({ email }) }, false)
 }
 
 export async function login(email: string, password: string): Promise<AuthUser> {

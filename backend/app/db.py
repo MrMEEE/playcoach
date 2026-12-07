@@ -32,6 +32,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String)
     username: Mapped[str] = mapped_column(String, default="")
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    verify_token: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[float] = mapped_column(Float, default=now_ms)
 
 
@@ -80,6 +82,18 @@ class PushSubscription(Base):
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    # lightweight migrations for pre-existing tables
+    from sqlalchemy import text
+
+    for ddl in (
+        "ALTER TABLE users ADD COLUMN email_verified BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE users ADD COLUMN verify_token VARCHAR",
+    ):
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(ddl))
+        except Exception:
+            pass  # column already exists
 
 
 def get_session():

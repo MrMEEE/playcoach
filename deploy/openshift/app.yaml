@@ -22,6 +22,13 @@ parameters:
     value: 1Gi
   - name: NOTIFY_DEBOUNCE_SECONDS
     value: "30"
+  - name: SMTP_HOST
+    description: SMTP relay for verification emails (empty disables verification)
+    value: daiyu.outerrim.lan
+  - name: SMTP_PORT
+    value: "25"
+  - name: SMTP_FROM
+    value: "PlayCoach <noreply@mrmeee.dk>"
 objects:
   - apiVersion: v1
     kind: PersistentVolumeClaim
@@ -54,6 +61,9 @@ objects:
                 - {name: VAPID_DIR, value: /data}
                 - {name: FRONTEND_URL, value: "https://${ROUTE_HOST}"}
                 - {name: NOTIFY_DEBOUNCE_SECONDS, value: "${NOTIFY_DEBOUNCE_SECONDS}"}
+                - {name: SMTP_HOST, value: "${SMTP_HOST}"}
+                - {name: SMTP_PORT, value: "${SMTP_PORT}"}
+                - {name: SMTP_FROM, value: "${SMTP_FROM}"}
                 - name: PLAYCOACH_SECRET
                   valueFrom: {secretKeyRef: {name: playcoach-secrets, key: PLAYCOACH_SECRET}}
               readinessProbe:
