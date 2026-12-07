@@ -8,6 +8,7 @@ import EditorCanvas from './EditorCanvas'
 import TimelinePanel from './TimelinePanel'
 import PlaybackOverlay from './PlaybackOverlay'
 import EditPlayDialog from '../library/EditPlayDialog'
+import ExportDialog from '../export/ExportDialog'
 
 export default function EditorPage() {
   const { id } = useParams<{ id: string }>()
@@ -29,6 +30,7 @@ export default function EditorPage() {
   const [panel, setPanel] = useState<'none' | 'instructions' | 'timeline'>('timeline')
   const [playback, setPlayback] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -140,6 +142,15 @@ export default function EditorPage() {
           className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-600"
           placeholder="Untitled play"
         />
+        <button
+          onClick={() => setExportOpen(true)}
+          title="Export as…"
+          className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 3v12M8 11l4 4 4-4M5 19h14" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
         <button
           onClick={() => setDetailsOpen(true)}
           title="Edit details…"
@@ -277,6 +288,8 @@ export default function EditorPage() {
           onClose={() => setDetailsOpen(false)}
         />
       )}
+
+      {exportOpen && <ExportDialog plays={[play]} onClose={() => setExportOpen(false)} />}
     </div>
   )
 }

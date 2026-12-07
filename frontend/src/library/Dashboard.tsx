@@ -8,6 +8,7 @@ import CourtSVG from '../components/CourtSVG'
 import FrameScene from '../components/FrameScene'
 import CreatePlayWizard from './CreatePlayWizard'
 import EditPlayDialog from './EditPlayDialog'
+import ExportDialog from '../export/ExportDialog'
 
 function timeAgo(ts: number): string {
   const s = Math.floor((Date.now() - ts) / 1000)
@@ -29,6 +30,7 @@ export default function Dashboard() {
   const [activeLabels, setActiveLabels] = useState<string[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [addToBookOpen, setAddToBookOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [editDetails, setEditDetails] = useState<PlayRecord | null>(null)
 
   const allLabels = useMemo(() => {
@@ -289,6 +291,7 @@ export default function Dashboard() {
             <ToolbarBtn label="Edit details" onClick={() => setEditDetails(selectedPlays[0])} />
           )}
           <ToolbarBtn label="Add to Playbook" onClick={() => setAddToBookOpen(true)} />
+          <ToolbarBtn label="Export" onClick={() => setExportOpen(true)} />
           <ToolbarBtn label="Clone" onClick={() => void cloneSelected()} />
           <ToolbarBtn label="Delete" danger onClick={() => void deleteSelected()} />
           <div className="h-6 w-px bg-zinc-700" />
@@ -297,6 +300,8 @@ export default function Dashboard() {
       )}
 
       {wizardOpen && <CreatePlayWizard onClose={() => setWizardOpen(false)} />}
+
+      {exportOpen && <ExportDialog plays={selectedPlays} onClose={() => setExportOpen(false)} />}
 
       {editDetails && (
         <EditPlayDialog

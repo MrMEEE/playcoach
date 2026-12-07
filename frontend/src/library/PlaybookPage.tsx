@@ -6,8 +6,7 @@ import { db } from '../db'
 import type { PlaybookEntry, PlaybookRecord, PlayRecord } from '../model/types'
 import CourtSVG from '../components/CourtSVG'
 import FrameScene from '../components/FrameScene'
-
-/** Index ranges: a section owns the play entries after it, up to the next section. */
+import ExportDialog from '../export/ExportDialog'
 function sectionEnd(entries: PlaybookEntry[], sectionIdx: number): number {
   let i = sectionIdx + 1
   while (i < entries.length && entries[i].kind === 'play') i++
@@ -20,6 +19,7 @@ export default function PlaybookPage() {
   const playbook = useLiveQuery(() => db.playbooks.get(id!), [id])
   const plays = useLiveQuery(() => db.plays.toArray(), [])
   const [addOpen, setAddOpen] = useState<{ sectionId: string | null } | null>(null)
+  const [exportOpen, setExportOpen] = useState(false)
   const [viewer, setViewer] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -142,6 +142,12 @@ export default function PlaybookPage() {
             </svg>
           </button>
           <div className="flex-1" />
+          <button
+            onClick={() => setExportOpen(true)}
+            className="rounded-xl border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800"
+          >
+            Export
+          </button>
           <button
             onClick={addSection}
             className="rounded-xl border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800"
@@ -296,6 +302,10 @@ export default function PlaybookPage() {
       )}
 
       {viewerPlay && <PlayViewer play={viewerPlay} onClose={() => setViewer(null)} onEdit={() => navigate(`/play/${viewerPlay.id}`)} />}
+
+      {exportOpen && (
+        <ExportDialog plays={[]} playbook={playbook} playMap={playMap} onClose={() => setExportOpen(false)} />
+      )}
     </div>
   )
 }
