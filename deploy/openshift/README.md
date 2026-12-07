@@ -8,8 +8,9 @@ BuildConfigs, immutable image digests).
 
 | Component | Build | Runtime |
 | --------- | ----- | ------- |
-| `playcoach-api` | S2I from `ubi10/python-312-minimal`, `backend/` context dir (uvicorn via `app.sh`, deps from `requirements.txt`) | FastAPI on :8080, SQLite + VAPID keys on the `playcoach-data` PVC |
+| `playcoach-api` | S2I from `ubi10/python-312-minimal`, `backend/` context dir (uvicorn via `app.sh`, deps from `requirements.txt`) | FastAPI on :8080, PostgreSQL data, VAPID keys on the `playcoach-data` PVC |
 | `playcoach-web` | S2I from `ubi10/nodejs-22-minimal`, `frontend/` context dir (`postinstall` runs the Vite build) | `vite preview` serving `dist/` on :8080 |
+| `playcoach-postgresql` | — (sclorg `postgresql-16-c9s` image) | PostgreSQL 16 on the `playcoach-postgresql` PVC |
 
 Both are exposed on **one host** with path-based Routes: `/` → web and
 `/api` → API, so the frontend is built with same-origin `VITE_API_URL=""`
@@ -36,11 +37,16 @@ oc get istag playcoach-api:latest -o jsonpath='{.image.dockerImageReference}'
 oc get istag playcoach-web:latest -o jsonpath='{.image.dockerImageReference}'
 ```
 
-Bootstrap the generated secret once (**`oc create`, not `apply`** — replacing
-the JWT secret signs out every coach):
+Bootstrap the generated secrets once (**`oc create`, not `apply`** — replacing
+the JWT secret signs out every coach; replacing the DB password does not
+reconfigure an existing database), then deploy PostgreSQL:
 
 ```sh
 oc process --local -f deploy/openshift/secrets.yaml | oc create -f -
+oc process --local -f deploy/openshift/db-secrets.yaml | oc create -f -
+oc process --local -f deploy/openshift/data.yaml \
+  -p STORAGE_CLASS=YOUR_STORAGE_CLASS | oc apply -f -
+oc rollout status deployment/playcoach-postgresql
 ```
 
 Apply the runtime with the immutable image references:
@@ -71,8 +77,9 @@ oc set image deployment/playcoach-web web=NEW_WEB_IMAGE_WITH_DIGEST
 
 ## Notes and boundaries
 
-- The API runs a single replica with `Recreate` strategy: SQLite on a RWO
-  volume allows one writer. Move to PostgreSQL (`DATABASE_URL`) before scaling.
+- The API is stateless apart from VAPID keys on the `playcoach-data` PVC;
+  application data lives in PostgreSQL (`DATABASE_URL` from the `playcoach-db`
+  Secret). SQLite remains the zero-config default for local development.
 - Push notifications require the Route's TLS certificate to be trusted by the
   players' browsers.
 - Runs under the `restricted-v2` SCC: S2I images support arbitrary UIDs, no

@@ -49,7 +49,8 @@ objects:
               image: "${API_IMAGE}"
               ports: [{containerPort: 8080}]
               env:
-                - {name: DATABASE_URL, value: "sqlite:////data/playcoach.db"}
+                - name: DATABASE_URL
+                  valueFrom: {secretKeyRef: {name: playcoach-db, key: DATABASE_URL}}
                 - {name: VAPID_DIR, value: /data}
                 - {name: FRONTEND_URL, value: "https://${ROUTE_HOST}"}
                 - {name: NOTIFY_DEBOUNCE_SECONDS, value: "${NOTIFY_DEBOUNCE_SECONDS}"}

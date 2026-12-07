@@ -1,0 +1,58 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: playcoach-data
+  annotations:
+    description: PostgreSQL for PlayCoach (sclorg image, credentials from playcoach-db).
+parameters:
+  - name: POSTGRES_IMAGE
+    value: quay.io/sclorg/postgresql-16-c9s:latest
+  - name: STORAGE_CLASS
+    required: true
+  - name: POSTGRES_SIZE
+    value: 2Gi
+objects:
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata: {name: playcoach-postgresql}
+    spec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: "${STORAGE_CLASS}"
+      resources: {requests: {storage: "${POSTGRES_SIZE}"}}
+
+  - apiVersion: v1
+    kind: Service
+    metadata: {name: playcoach-postgresql}
+    spec:
+      selector: {app: playcoach-postgresql}
+      ports: [{port: 5432, targetPort: 5432}]
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: playcoach-postgresql}
+    spec:
+      replicas: 1
+      strategy: {type: Recreate}
+      selector: {matchLabels: {app: playcoach-postgresql}}
+      template:
+        metadata: {labels: {app: playcoach-postgresql, part-of: playcoach}}
+        spec:
+          automountServiceAccountToken: false
+          securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: postgresql
+              image: "${POSTGRES_IMAGE}"
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              env:
+                - {name: POSTGRESQL_USER, valueFrom: {secretKeyRef: {name: playcoach-db, key: POSTGRES_USER}}}
+                - {name: POSTGRESQL_DATABASE, valueFrom: {secretKeyRef: {name: playcoach-db, key: POSTGRES_DB}}}
+                - {name: POSTGRESQL_PASSWORD, valueFrom: {secretKeyRef: {name: playcoach-db, key: POSTGRES_PASSWORD}}}
+              ports: [{containerPort: 5432}]
+              volumeMounts: [{name: data, mountPath: /var/lib/pgsql/data}]
+              readinessProbe:
+                exec: {command: ["/bin/sh", "-c", "pg_isready -U \"$POSTGRESQL_USER\" -d \"$POSTGRESQL_DATABASE\""]}
+                initialDelaySeconds: 10
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "1", memory: 1Gi}}
+          volumes:
+            - name: data
+              persistentVolumeClaim: {claimName: playcoach-postgresql}
