@@ -1,0 +1,76 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: playcoach-builds
+  annotations:
+    description: >
+      Git-backed S2I builds for the PlayCoach API (FastAPI on UBI10 Python)
+      and web frontend (Vite build served by UBI10 Node.js).
+parameters:
+  - name: SOURCE_URL
+    value: https://github.com/MrMEEE/playcoach.git
+  - name: SOURCE_REF
+    value: main
+  - name: PYTHON_IMAGE
+    description: UBI10 Python S2I builder image
+    value: registry.access.redhat.com/ubi10/python-312-minimal:latest
+  - name: NODEJS_IMAGE
+    description: UBI10 Node.js S2I builder image
+    value: registry.access.redhat.com/ubi10/nodejs-22-minimal:latest
+  - name: VITE_API_URL
+    description: >
+      API base URL baked into the frontend. Leave empty for same-origin
+      path-based routing (the app.yaml Routes put / and /api on one host).
+    value: ""
+objects:
+  - apiVersion: image.openshift.io/v1
+    kind: ImageStream
+    metadata: {name: playcoach-api}
+  - apiVersion: image.openshift.io/v1
+    kind: ImageStream
+    metadata: {name: playcoach-web}
+
+  - apiVersion: build.openshift.io/v1
+    kind: BuildConfig
+    metadata: {name: playcoach-api}
+    spec:
+      runPolicy: Serial
+      source:
+        type: Git
+        git: {uri: "${SOURCE_URL}", ref: "${SOURCE_REF}"}
+        contextDir: backend
+      strategy:
+        type: Source
+        sourceStrategy:
+          from: {kind: DockerImage, name: "${PYTHON_IMAGE}"}
+          env:
+            - {name: PIP_NO_CACHE_DIR, value: "1"}
+      output: {to: {kind: ImageStreamTag, name: "playcoach-api:latest"}}
+      triggers: []
+      successfulBuildsHistoryLimit: 2
+      failedBuildsHistoryLimit: 2
+      resources: {requests: {cpu: 100m, memory: 512Mi}, limits: {cpu: "2", memory: 2Gi}}
+
+  - apiVersion: build.openshift.io/v1
+    kind: BuildConfig
+    metadata: {name: playcoach-web}
+    spec:
+      runPolicy: Serial
+      source:
+        type: Git
+        git: {uri: "${SOURCE_URL}", ref: "${SOURCE_REF}"}
+        contextDir: frontend
+      strategy:
+        type: Source
+        sourceStrategy:
+          from: {kind: DockerImage, name: "${NODEJS_IMAGE}"}
+          env:
+            # devDependencies (vite, tsc) are needed: postinstall runs the build
+            - {name: NODE_ENV, value: development}
+            - {name: NPM_CONFIG_PRODUCTION, value: "false"}
+            - {name: VITE_API_URL, value: "${VITE_API_URL}"}
+      output: {to: {kind: ImageStreamTag, name: "playcoach-web:latest"}}
+      triggers: []
+      successfulBuildsHistoryLimit: 2
+      failedBuildsHistoryLimit: 2
+      resources: {requests: {cpu: 100m, memory: 512Mi}, limits: {cpu: "2", memory: 3Gi}}

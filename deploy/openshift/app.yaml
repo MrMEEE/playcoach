@@ -1,0 +1,138 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: playcoach-app
+  annotations:
+    description: >
+      PlayCoach runtime: API (FastAPI + SQLite on a PVC) and web frontend,
+      exposed on one host with path-based Routes (/ -> web, /api -> API).
+parameters:
+  - name: API_IMAGE
+    description: Immutable API image reference (internal registry digest)
+    required: true
+  - name: WEB_IMAGE
+    description: Immutable web image reference (internal registry digest)
+    required: true
+  - name: ROUTE_HOST
+    value: playcoach.apps.okd.outerrim.lan
+  - name: DATA_SIZE
+    value: 1Gi
+  - name: NOTIFY_DEBOUNCE_SECONDS
+    value: "30"
+objects:
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata: {name: playcoach-data}
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources: {requests: {storage: "${DATA_SIZE}"}}
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: playcoach-api
+      labels: {app: playcoach, component: api}
+    spec:
+      replicas: 1
+      strategy: {type: Recreate}   # single SQLite writer on a RWO volume
+      selector: {matchLabels: {app: playcoach, component: api}}
+      template:
+        metadata:
+          labels: {app: playcoach, component: api}
+        spec:
+          containers:
+            - name: api
+              image: "${API_IMAGE}"
+              ports: [{containerPort: 8080}]
+              env:
+                - {name: DATABASE_URL, value: "sqlite:////data/playcoach.db"}
+                - {name: VAPID_DIR, value: /data}
+                - {name: FRONTEND_URL, value: "https://${ROUTE_HOST}"}
+                - {name: NOTIFY_DEBOUNCE_SECONDS, value: "${NOTIFY_DEBOUNCE_SECONDS}"}
+                - name: PLAYCOACH_SECRET
+                  valueFrom: {secretKeyRef: {name: playcoach-secrets, key: PLAYCOACH_SECRET}}
+              readinessProbe:
+                httpGet: {path: /health, port: 8080}
+                initialDelaySeconds: 3
+                periodSeconds: 10
+              livenessProbe:
+                httpGet: {path: /health, port: 8080}
+                initialDelaySeconds: 15
+                periodSeconds: 20
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: "1", memory: 512Mi}
+              volumeMounts:
+                - {name: data, mountPath: /data}
+          volumes:
+            - name: data
+              persistentVolumeClaim: {claimName: playcoach-data}
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: playcoach-api
+      labels: {app: playcoach, component: api}
+    spec:
+      selector: {app: playcoach, component: api}
+      ports: [{name: http, port: 8080, targetPort: 8080}]
+
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: playcoach-web
+      labels: {app: playcoach, component: web}
+    spec:
+      replicas: 1
+      selector: {matchLabels: {app: playcoach, component: web}}
+      template:
+        metadata:
+          labels: {app: playcoach, component: web}
+        spec:
+          containers:
+            - name: web
+              image: "${WEB_IMAGE}"
+              ports: [{containerPort: 8080}]
+              readinessProbe:
+                httpGet: {path: /, port: 8080}
+                initialDelaySeconds: 3
+                periodSeconds: 10
+              livenessProbe:
+                httpGet: {path: /, port: 8080}
+                initialDelaySeconds: 15
+                periodSeconds: 20
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: playcoach-web
+      labels: {app: playcoach, component: web}
+    spec:
+      selector: {app: playcoach, component: web}
+      ports: [{name: http, port: 8080, targetPort: 8080}]
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: playcoach
+      labels: {app: playcoach}
+    spec:
+      host: "${ROUTE_HOST}"
+      to: {kind: Service, name: playcoach-web}
+      port: {targetPort: http}
+      tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}
+
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: playcoach-api
+      labels: {app: playcoach}
+    spec:
+      host: "${ROUTE_HOST}"
+      path: /api
+      to: {kind: Service, name: playcoach-api}
+      port: {targetPort: http}
+      tls: {termination: edge, insecureEdgeTerminationPolicy: Redirect}

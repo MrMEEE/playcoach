@@ -3,7 +3,9 @@
 import type { PlaybookRecord, PlayRecord } from './model/types'
 
 export const API_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000'
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  // dev default: local backend; production default: same origin (path-based routes)
+  (import.meta.env.DEV ? 'http://localhost:8000' : '')
 
 const TOKEN_KEY = 'playcoach.token'
 const USER_KEY = 'playcoach.user'
