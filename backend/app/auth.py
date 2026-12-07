@@ -4,10 +4,7 @@ from __future__ import annotations
 
 import os
 import secrets
-import smtplib
-import threading
 import time
-from email.message import EmailMessage
 
 import jwt
 from argon2 import PasswordHasher
@@ -17,16 +14,12 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 
+from . import mailer
 from .db import SessionLocal, User, get_session
 
 SECRET = os.environ.get("PLAYCOACH_SECRET", "dev-secret-change-me")
 TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30  # 30 days
-
-# Email verification is active when SMTP_HOST is set; without it (local dev)
-# accounts are verified immediately.
-SMTP_HOST = os.environ.get("SMTP_HOST", "")
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "25"))
-SMTP_FROM = os.environ.get("SMTP_FROM", "PlayCoach <noreply@mrmeee.dk>")
+RESET_TTL_MS = 60 * 60 * 1000  # reset links are valid for one hour
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -82,25 +75,14 @@ def current_user(
 
 def _send_verification_email(email: str, token: str) -> None:
     link = f"{FRONTEND_URL}/#/verify/{token}"
-    msg = EmailMessage()
-    msg["Subject"] = "Verify your PlayCoach account"
-    msg["From"] = SMTP_FROM
-    msg["To"] = email
-    msg.set_content(
+    mailer.send_email(
+        email,
+        "Verify your PlayCoach account",
         "Welcome to PlayCoach!\n\n"
         "Confirm your email address to activate your account:\n\n"
         f"  {link}\n\n"
-        "If you didn't create this account, you can ignore this email.\n"
+        "If you didn't create this account, you can ignore this email.\n",
     )
-
-    def send() -> None:
-        try:
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as smtp:
-                smtp.send_message(msg)
-        except Exception as exc:  # pragma: no cover - logged, not fatal
-            print(f"verification email to {email} failed: {exc}")
-
-    threading.Thread(target=send, daemon=True).start()
 
 
 @router.post("/signup", response_model=SignupResponse)
@@ -111,7 +93,7 @@ def signup(body: Credentials, session: Session = Depends(get_session)) -> Signup
     if session.query(User).filter(User.email == email).first():
         raise HTTPException(409, "An account with this email already exists")
 
-    verification = bool(SMTP_HOST)
+    verification = mailer.enabled
     user = User(
         id=secrets.token_urlsafe(9),
         email=email,
@@ -175,10 +157,60 @@ def resend(body: ResendBody) -> dict[str, bool]:
     session = SessionLocal()
     try:
         user = session.query(User).filter(User.email == body.email.lower()).first()
-        if user is not None and not user.email_verified and SMTP_HOST:
+        if user is not None and not user.email_verified and mailer.enabled:
             user.verify_token = user.verify_token or secrets.token_urlsafe(24)
             session.commit()
             _send_verification_email(user.email, user.verify_token)
     finally:
         session.close()
     return {"ok": True}
+
+
+class ForgotBody(BaseModel):
+    email: EmailStr
+
+
+@router.post("/forgot")
+def forgot(body: ForgotBody) -> dict[str, bool]:
+    # independent session; always answer ok to avoid account enumeration
+    session = SessionLocal()
+    try:
+        user = session.query(User).filter(User.email == body.email.lower()).first()
+        if user is not None and mailer.enabled:
+            user.reset_token = secrets.token_urlsafe(24)
+            user.reset_expires = time.time() * 1000 + RESET_TTL_MS
+            session.commit()
+            link = f"{FRONTEND_URL}/#/reset/{user.reset_token}"
+            mailer.send_email(
+                user.email,
+                "Reset your PlayCoach password",
+                "Someone asked to reset the password for this PlayCoach account.\n\n"
+                "Choose a new password here (the link works for one hour):\n\n"
+                f"  {link}\n\n"
+                "If this wasn't you, you can ignore this email — nothing changes.\n",
+            )
+    finally:
+        session.close()
+    return {"ok": True}
+
+
+class ResetBody(BaseModel):
+    token: str
+    password: str
+
+
+@router.post("/reset", response_model=TokenResponse)
+def reset(body: ResetBody, session: Session = Depends(get_session)) -> TokenResponse:
+    if len(body.password) < 6:
+        raise HTTPException(400, "Password must be at least 6 characters")
+    user = session.query(User).filter(User.reset_token == body.token).first()
+    if user is None or user.reset_expires is None or user.reset_expires < time.time() * 1000:
+        raise HTTPException(404, "This reset link is invalid or has expired. Request a new one.")
+    user.password_hash = hasher.hash(body.password)
+    user.reset_token = None
+    user.reset_expires = None
+    # the reset email proves mailbox ownership
+    user.email_verified = True
+    user.verify_token = None
+    session.commit()
+    return TokenResponse(token=make_token(user.id), user_id=user.id, email=user.email, username=user.username)

@@ -34,6 +34,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(String, default="")
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     verify_token: Mapped[str | None] = mapped_column(String, nullable=True)
+    reset_token: Mapped[str | None] = mapped_column(String, nullable=True)
+    reset_expires: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[float] = mapped_column(Float, default=now_ms)
 
 
@@ -88,6 +90,8 @@ def init_db() -> None:
     for ddl in (
         "ALTER TABLE users ADD COLUMN email_verified BOOLEAN DEFAULT FALSE",
         "ALTER TABLE users ADD COLUMN verify_token VARCHAR",
+        "ALTER TABLE users ADD COLUMN reset_token VARCHAR",
+        "ALTER TABLE users ADD COLUMN reset_expires FLOAT",
     ):
         try:
             with engine.begin() as conn:

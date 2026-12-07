@@ -102,6 +102,20 @@ export async function resendVerification(email: string): Promise<void> {
   await request('/api/auth/resend', { method: 'POST', body: JSON.stringify({ email }) }, false)
 }
 
+export async function forgotPassword(email: string): Promise<void> {
+  await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email }) }, false)
+}
+
+export async function resetPassword(token: string, password: string): Promise<AuthUser> {
+  const res = await request<{ token: string; user_id: string; email: string; username: string }>(
+    '/api/auth/reset',
+    { method: 'POST', body: JSON.stringify({ token, password }) },
+    false,
+  )
+  setAuth(res.token, res)
+  return res
+}
+
 export async function login(email: string, password: string): Promise<AuthUser> {
   const res = await request<{ token: string; user_id: string; email: string; username: string }>(
     '/api/auth/login',

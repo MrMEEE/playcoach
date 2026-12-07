@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { clearAuth, getUser, login, resendVerification, signup } from '../api'
+import { clearAuth, forgotPassword, getUser, login, resendVerification, signup } from '../api'
 import { getSyncStatus, onSyncChange, syncNow } from '../sync'
 
 export default function AccountDialog({ onClose }: { onClose: () => void }) {
   const [user, setUser] = useState(getUser())
-  const [mode, setMode] = useState<'login' | 'signup' | 'check-email'>('signup')
+  const [mode, setMode] = useState<'login' | 'signup' | 'check-email' | 'forgot' | 'forgot-sent'>('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
@@ -108,6 +108,44 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
               Done
             </button>
           </>
+        ) : mode === 'forgot' || mode === 'forgot-sent' ? (
+          <>
+            <h2 className="mb-1 text-lg font-semibold">Reset your password</h2>
+            {mode === 'forgot-sent' ? (
+              <>
+                <p className="mb-4 text-sm text-zinc-400">
+                  If an account exists for <span className="font-medium text-zinc-200">{email}</span>, a reset
+                  link is on its way. It works for one hour.
+                </p>
+                <button onClick={onClose} className="w-full rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-500">
+                  Done
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-zinc-500">We'll email you a link to choose a new password.</p>
+                <input
+                  autoFocus
+                  value={email}
+                  type="email"
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && email && void forgotPassword(email).then(() => setMode('forgot-sent'))}
+                  placeholder="Email"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none placeholder:text-zinc-600 focus:border-orange-500"
+                />
+                <button
+                  onClick={() => void forgotPassword(email).then(() => setMode('forgot-sent'))}
+                  disabled={!email}
+                  className="mt-3 w-full rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-500 disabled:opacity-40"
+                >
+                  Send reset link
+                </button>
+                <button onClick={() => setMode('login')} className="mt-2 w-full rounded-xl px-4 py-2 text-xs font-medium text-zinc-400 hover:bg-zinc-800">
+                  Back to log in
+                </button>
+              </>
+            )}
+          </>
         ) : (
           <>
             <h2 className="mb-1 text-lg font-semibold">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
@@ -163,6 +201,14 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
             >
               {mode === 'signup' ? 'Already have an account? Log in' : 'New here? Create an account'}
             </button>
+            {mode === 'login' && (
+              <button
+                onClick={() => setMode('forgot')}
+                className="w-full rounded-xl px-4 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300"
+              >
+                Forgot your password?
+              </button>
+            )}
           </>
         )}
       </div>
