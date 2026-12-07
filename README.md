@@ -19,6 +19,22 @@ into playbooks, share them with your team and give players an installable app.
 
 ## Development
 
+### Quick start
+
+```bash
+./playcoach.sh start        # builds the frontend and starts API + app (prod)
+./playcoach.sh start dev    # hot-reloading Vite dev server instead
+./playcoach.sh status       # check both services
+./playcoach.sh restart      # stop + start
+./playcoach.sh stop
+./playcoach.sh logs api     # follow backend logs (or: logs web)
+```
+
+Defaults: app on `http://127.0.0.1:5199`, API on `http://127.0.0.1:8800`.
+Override with `API_PORT`, `WEB_PORT` and `HOST` (use `HOST=0.0.0.0` to expose
+on your network). The script creates the backend virtualenv and installs
+frontend dependencies on first run; PIDs and logs live in `.run/`.
+
 ### Frontend
 
 ```bash

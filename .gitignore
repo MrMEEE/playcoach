@@ -7,3 +7,4 @@ __pycache__/
 pgdata/
 backend/playcoach.db
 backend/vapid_private.pem
+.run/
