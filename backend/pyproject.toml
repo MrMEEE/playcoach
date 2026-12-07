@@ -1,0 +1,18 @@
+[project]
+name = "playcoach-backend"
+version = "0.1.0"
+description = "PlayCoach API — accounts, sync, sharing and push notifications"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

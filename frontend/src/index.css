@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-court: #e8d5b7;
+  --color-court-paint: #d9b98c;
+  --color-accent: #f97316;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-zinc-950 text-zinc-100 antialiased;
+  overscroll-behavior: none;
+}
+
+/* Prevent touch scrolling while drawing on the court */
+.court-surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
+::-webkit-scrollbar-track { background: transparent; }
