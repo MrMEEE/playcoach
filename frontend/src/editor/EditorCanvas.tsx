@@ -165,6 +165,15 @@ export default function EditorCanvas() {
         return
       }
       default: {
+        // action tools can start anywhere: snap to a nearby player, or draw free
+        if (isActionTool) {
+          const near = nearestPlayer(frame, p, SNAP_RADIUS)
+          const start = near ? { ...frame.positions[near] } : p
+          drawingRef.current = true
+          setDraft({ kind: tool as ActionKind, from: near, path: [start, p] })
+          svgRef.current?.setPointerCapture(e.pointerId)
+          return
+        }
         // empty court click with select tool clears selection
         if (tool === 'select') setSelection(null)
       }
@@ -194,8 +203,31 @@ export default function EditorCanvas() {
       const np = { x: p.x - offset.x, y: p.y - offset.y }
       updateLive((d) => {
         const f = d.doc.frames[frameIndex]
-        if (sel.type === 'player') f.positions[sel.id] = np
-        else if (sel.type === 'cone') {
+        if (sel.type === 'player') {
+          const old = f.positions[sel.id]
+          if (old) {
+            const dx = np.x - old.x
+            const dy = np.y - old.y
+            // attached actions follow the player: warp the path so the
+            // moved anchor tracks them while the other anchor stays put
+            for (const a of f.actions) {
+              const n = a.path.length
+              if (a.from === sel.id) {
+                a.path = a.path.map((pt, i) => {
+                  const w = n > 1 ? 1 - i / (n - 1) : 1
+                  return { x: pt.x + dx * w, y: pt.y + dy * w }
+                })
+              }
+              if (a.to === sel.id) {
+                a.path = a.path.map((pt, i) => {
+                  const w = n > 1 ? i / (n - 1) : 1
+                  return { x: pt.x + dx * w, y: pt.y + dy * w }
+                })
+              }
+            }
+          }
+          f.positions[sel.id] = np
+        } else if (sel.type === 'cone') {
           const c = f.cones.find((x) => x.id === sel.id)
           if (c) {
             c.x = np.x
