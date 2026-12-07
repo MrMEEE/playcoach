@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 .env
 pgdata/
+backend/playcoach.db
+backend/vapid_private.pem

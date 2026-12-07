@@ -7,6 +7,10 @@ import type { PlaybookEntry, PlaybookRecord, PlayRecord } from '../model/types'
 import CourtSVG from '../components/CourtSVG'
 import FrameScene from '../components/FrameScene'
 import ExportDialog from '../export/ExportDialog'
+import ThemePanel, { BACKDROPS, DEFAULT_THEME } from './ThemePanel'
+import ShareDialog from './ShareDialog'
+import AccountDialog from './AccountDialog'
+import type { PlaybookTheme } from '../model/types'
 function sectionEnd(entries: PlaybookEntry[], sectionIdx: number): number {
   let i = sectionIdx + 1
   while (i < entries.length && entries[i].kind === 'play') i++
@@ -20,6 +24,10 @@ export default function PlaybookPage() {
   const plays = useLiveQuery(() => db.plays.toArray(), [])
   const [addOpen, setAddOpen] = useState<{ sectionId: string | null } | null>(null)
   const [exportOpen, setExportOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
+  const [themeDraft, setThemeDraft] = useState<PlaybookTheme | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [viewer, setViewer] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -122,15 +130,27 @@ export default function PlaybookPage() {
   }
 
   const viewerPlay = viewer ? playMap.get(viewer) : null
+  const activeTheme = themeDraft ?? playbook.theme ?? DEFAULT_THEME
+  const backdropCss = BACKDROPS[activeTheme.backdrop]?.css || undefined
 
   return (
     <div
       className="h-full overflow-y-auto"
+      style={
+        {
+          background: backdropCss,
+          '--color-court': activeTheme.courtSurface,
+          '--color-court-paint': activeTheme.courtPaint,
+        } as React.CSSProperties
+      }
       onClick={() => setMenuFor(null)}
       onPointerMove={(e) => drag && setDropAt(findDrop(e))}
       onPointerUp={onDragEnd}
     >
       <div className="mx-auto max-w-3xl px-4 py-6">
+        {activeTheme.logo && (
+          <img src={activeTheme.logo} alt="Team logo" className="mx-auto mb-2 max-h-20 object-contain" />
+        )}
         <header className="mb-4 flex items-center gap-3">
           <button
             onClick={() => navigate('/')}
@@ -142,6 +162,15 @@ export default function PlaybookPage() {
             </svg>
           </button>
           <div className="flex-1" />
+          <button
+            onClick={() => {
+              setThemeDraft(playbook.theme ?? DEFAULT_THEME)
+              setThemeOpen(true)
+            }}
+            className="rounded-xl border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800"
+          >
+            Theme
+          </button>
           <button
             onClick={() => setExportOpen(true)}
             className="rounded-xl border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800"
@@ -156,9 +185,15 @@ export default function PlaybookPage() {
           </button>
           <button
             onClick={() => setAddOpen({ sectionId: null })}
-            className="rounded-xl bg-orange-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
+            className="rounded-xl border border-zinc-700 px-3 py-1.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-800"
           >
             Add Plays
+          </button>
+          <button
+            onClick={() => setShareOpen(true)}
+            className="rounded-xl bg-orange-600 px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-orange-500"
+          >
+            Share
           </button>
         </header>
 
@@ -306,6 +341,38 @@ export default function PlaybookPage() {
       {exportOpen && (
         <ExportDialog plays={[]} playbook={playbook} playMap={playMap} onClose={() => setExportOpen(false)} />
       )}
+
+      {themeOpen && themeDraft && (
+        <ThemePanel
+          theme={themeDraft}
+          onChange={setThemeDraft}
+          onSave={() => {
+            update((d) => void (d.theme = themeDraft))
+            setThemeOpen(false)
+            setThemeDraft(null)
+          }}
+          onReset={() => setThemeDraft(playbook.theme ?? DEFAULT_THEME)}
+          onClose={() => {
+            setThemeOpen(false)
+            setThemeDraft(null)
+          }}
+        />
+      )}
+
+      {shareOpen && (
+        <ShareDialog
+          targetType="playbook"
+          targetId={playbook.id}
+          name={playbook.title}
+          onNeedAccount={() => {
+            setShareOpen(false)
+            setAccountOpen(true)
+          }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+
+      {accountOpen && <AccountDialog onClose={() => setAccountOpen(false)} />}
     </div>
   )
 }

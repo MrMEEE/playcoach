@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import { nanoid } from 'nanoid'
-import { db } from '../db'
+import { db, deletePlaybookWithTombstone, deletePlayWithTombstone } from '../db'
 import type { PlaybookRecord, PlayRecord } from '../model/types'
 import CourtSVG from '../components/CourtSVG'
 import FrameScene from '../components/FrameScene'
 import CreatePlayWizard from './CreatePlayWizard'
 import EditPlayDialog from './EditPlayDialog'
 import ExportDialog from '../export/ExportDialog'
+import AccountDialog from './AccountDialog'
+import { getUser } from '../api'
 
 function timeAgo(ts: number): string {
   const s = Math.floor((Date.now() - ts) / 1000)
@@ -31,6 +33,7 @@ export default function Dashboard() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [addToBookOpen, setAddToBookOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [editDetails, setEditDetails] = useState<PlayRecord | null>(null)
 
   const allLabels = useMemo(() => {
@@ -72,7 +75,7 @@ export default function Dashboard() {
 
   const deleteSelected = async () => {
     if (!window.confirm(`Delete ${selected.size} play${selected.size === 1 ? '' : 's'}? They are removed from every playbook too.`)) return
-    await db.plays.bulkDelete([...selected])
+    for (const id of selected) await deletePlayWithTombstone(id)
     for (const pb of playbooks ?? []) {
       if (pb.entries.some((e) => e.kind === 'play' && selected.has(e.playId))) {
         const draft = structuredClone(pb)
@@ -101,7 +104,7 @@ export default function Dashboard() {
 
   const deletePlaybook = async (id: string) => {
     if (!window.confirm('Delete this playbook? Its plays stay in your library.')) return
-    await db.playbooks.delete(id)
+    await deletePlaybookWithTombstone(id)
   }
 
   return (
@@ -150,6 +153,18 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+        <button
+          onClick={() => setAccountOpen(true)}
+          title={getUser() ? getUser()!.email : 'Account & sync'}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-sm font-bold text-zinc-300 transition-colors hover:border-zinc-500"
+        >
+          {getUser() ? (getUser()!.username || getUser()!.email)[0].toUpperCase() : (
+            <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20a7 7 0 0 1 14 0" strokeLinecap="round" />
+            </svg>
+          )}
+        </button>
       </header>
 
       {/* playbooks */}
@@ -302,6 +317,8 @@ export default function Dashboard() {
       {wizardOpen && <CreatePlayWizard onClose={() => setWizardOpen(false)} />}
 
       {exportOpen && <ExportDialog plays={selectedPlays} onClose={() => setExportOpen(false)} />}
+
+      {accountOpen && <AccountDialog onClose={() => setAccountOpen(false)} />}
 
       {editDetails && (
         <EditPlayDialog

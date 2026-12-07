@@ -158,17 +158,20 @@ playcoach/
 
 ## Phased roadmap
 
-| Phase | Deliverable | Key features (FEATURES.md refs) |
-| ----- | ----------- | ------------------------------- |
-| **1. Editor core** | Local-only play editor | Court setup wizard, all drawing tools + shortcuts, frames (advance/clone/empty), undo/redo, select/edit, IndexedDB persistence (§1.1–1.4) |
-| **2. Animation & rules** | Playable plays | Timeline panel, simultaneity groups, playback w/ speeds + frame-by-frame, skip rules + `!` marks, options, continuity check + fix (§1.5–1.6) |
-| **3. Library & playbooks** | Organized content | Dashboard, labels + filtering, multi-select, clone, play-details editing, playbooks w/ sections + DnD ordering (§1.7, 2, 3) |
-| **4. Accounts & sync** | Multi-device | FastAPI auth, anonymous→account migration, revision sync, Cloud Sync status, profile settings (§8) |
-| **5. Sharing** | Team-facing pages | Share slugs, passwords, live updates, update badges, save-copy, stop/re-share (§4) |
-| **6. Exports** | Handouts | PDF (play, multi, playbook w/ cover + TOC), images (single/diagram), video (§5) |
-| **7. Team app + push** | Android-first PWA | Per-playbook manifest + icons, offline caching, Get-the-App flow + QR, Web Push w/ debounce (§6) — *user-selected priority* |
-| **8. Theming & branding** | Premium look | Playbook themes, presets, team branding, hide-logo option (§3.1, 9) |
-| **9. Importers (later)** | Migration | FastDraw .fdb parser, Hoops Geek link fetcher → document converters (§7) |
+All phases 1–8 are **implemented** (see README status). Phase 9 (importers)
+remains open for a later iteration.
+
+| Phase | Status | Deliverable | Key features (FEATURES.md refs) |
+| ----- | ------ | ----------- | ------------------------------- |
+| **1. Editor core** | ✅ | Local-only play editor | Court setup wizard, all drawing tools + shortcuts, frames (advance/clone/empty), undo/redo, select/edit, IndexedDB persistence (§1.1–1.4) |
+| **2. Animation & rules** | ✅ | Playable plays | Timeline panel, simultaneity groups, playback w/ speeds + frame-by-frame, skip rules + `!` marks, options, continuity check + fix (§1.5–1.6) |
+| **3. Library & playbooks** | ✅ | Organized content | Dashboard, labels + filtering, multi-select, clone, play-details editing, playbooks w/ sections + DnD ordering (§1.7, 2, 3) |
+| **4. Accounts & sync** | ✅ | Multi-device | FastAPI auth, anonymous→account migration, LWW sync with tombstones, sync status (§8) |
+| **5. Sharing** | ✅ | Team-facing pages | Share slugs, passwords, live updates, update badges, save-copy, stop/re-share (§4) |
+| **6. Exports** | ✅ | Handouts | PDF (play, multi, playbook w/ cover + TOC), images (single/diagram), video (§5) |
+| **7. Team app + push** | ✅ | Android-first PWA | Per-playbook manifest + icons, offline caching, Get-the-App flow, Web Push w/ debounce (§6) |
+| **8. Theming & branding** | ✅ | Premium look | Playbook themes, backdrops, court colors, logo upload (§3.1, 9) |
+| **9. Importers** | ⏳ later | Migration | FastDraw .fdb parser, Hoops Geek link fetcher → document converters (§7) |
 
 ## Open questions to resolve before Phase 1
 

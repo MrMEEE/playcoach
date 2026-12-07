@@ -9,6 +9,8 @@ import TimelinePanel from './TimelinePanel'
 import PlaybackOverlay from './PlaybackOverlay'
 import EditPlayDialog from '../library/EditPlayDialog'
 import ExportDialog from '../export/ExportDialog'
+import ShareDialog from '../library/ShareDialog'
+import AccountDialog from '../library/AccountDialog'
 
 export default function EditorPage() {
   const { id } = useParams<{ id: string }>()
@@ -31,6 +33,8 @@ export default function EditorPage() {
   const [playback, setPlayback] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -142,6 +146,16 @@ export default function EditorPage() {
           className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-600"
           placeholder="Untitled play"
         />
+        <button
+          onClick={() => setShareOpen(true)}
+          title="Share"
+          className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="6" cy="12" r="2.5" /><circle cx="17" cy="6" r="2.5" /><circle cx="17" cy="18" r="2.5" />
+            <path d="M8.3 10.8l6.4-3.6M8.3 13.2l6.4 3.6" />
+          </svg>
+        </button>
         <button
           onClick={() => setExportOpen(true)}
           title="Export as…"
@@ -290,6 +304,21 @@ export default function EditorPage() {
       )}
 
       {exportOpen && <ExportDialog plays={[play]} onClose={() => setExportOpen(false)} />}
+
+      {shareOpen && (
+        <ShareDialog
+          targetType="play"
+          targetId={play.id}
+          name={play.name}
+          onNeedAccount={() => {
+            setShareOpen(false)
+            setAccountOpen(true)
+          }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+
+      {accountOpen && <AccountDialog onClose={() => setAccountOpen(false)} />}
     </div>
   )
 }
