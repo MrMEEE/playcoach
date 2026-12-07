@@ -90,3 +90,30 @@ export interface PlayRecord extends PlayMeta {
 }
 
 export const POSITION_LABELS = ['PG', 'SG', 'SF', 'PF', 'C'] as const
+
+// ---------- playbooks ----------
+
+export type PlaybookEntry =
+  | { id: string; kind: 'section'; title: string }
+  | { id: string; kind: 'play'; playId: string }
+
+export interface PlaybookTheme {
+  /** Backdrop CSS background around the playbook. */
+  backdrop: string
+  courtSurface: string
+  courtPaint: string
+  /** Logo as a data URL, shown at the top of the playbook. */
+  logo: string | null
+}
+
+export interface PlaybookRecord {
+  id: string
+  title: string
+  description: string
+  /** Ordered: plays before the first section sit at the top; a play
+   *  belongs to the nearest section entry above it. */
+  entries: PlaybookEntry[]
+  theme: PlaybookTheme | null
+  createdAt: number
+  updatedAt: number
+}

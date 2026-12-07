@@ -7,6 +7,7 @@ import FrameStrip from './FrameStrip'
 import EditorCanvas from './EditorCanvas'
 import TimelinePanel from './TimelinePanel'
 import PlaybackOverlay from './PlaybackOverlay'
+import EditPlayDialog from '../library/EditPlayDialog'
 
 export default function EditorPage() {
   const { id } = useParams<{ id: string }>()
@@ -27,6 +28,7 @@ export default function EditorPage() {
   const [notFound, setNotFound] = useState(false)
   const [panel, setPanel] = useState<'none' | 'instructions' | 'timeline'>('timeline')
   const [playback, setPlayback] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -138,6 +140,15 @@ export default function EditorPage() {
           className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-zinc-600"
           placeholder="Untitled play"
         />
+        <button
+          onClick={() => setDetailsOpen(true)}
+          title="Edit details…"
+          className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+            <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
+          </svg>
+        </button>
         <span className="text-xs text-zinc-500">
           Frame {frameIndex + 1}/{play.doc.frames.length}
         </span>
@@ -255,6 +266,17 @@ export default function EditorPage() {
       </div>
 
       {playback && <PlaybackOverlay doc={play.doc} onClose={() => setPlayback(false)} />}
+
+      {detailsOpen && (
+        <EditPlayDialog
+          play={play}
+          onApply={(fn) => {
+            // doc-level changes go through mutate (undoable); meta through updateMeta
+            mutate((d) => fn(d))
+          }}
+          onClose={() => setDetailsOpen(false)}
+        />
+      )}
     </div>
   )
 }

@@ -321,3 +321,81 @@ export function zigzagPath(points: Point[], amplitude = 0.22, wavelength = 0.55)
   d += ` L ${rs[rs.length - 1].x} ${rs[rs.length - 1].y}`
   return d
 }
+
+// ---------- court / league change ----------
+
+/** How many things a switch to this court would remove (backcourt cleanup). */
+export function countCourtRemovals(
+  doc: PlayDocument,
+  league: League,
+  courtType: CourtType,
+): number {
+  if (courtType === 'full' || doc.courtType === 'half') return 0
+  const old = courtSize(doc.league, doc.courtType)
+  const next = courtSize(league, courtType)
+  const sx = next.w / old.w
+  const sy = (next.l * 2) / old.l // scale as if full court, then cut
+  let count = 0
+  for (const f of doc.frames) {
+    for (const pos of Object.values(f.positions)) if (pos.y * sy > next.l) count++
+    for (const c of f.cones) if (c.y * sy > next.l) count++
+    for (const a of f.actions) if (a.path.some((p) => p.y * sy > next.l || p.x * sx > next.w)) count++
+    if (f.ball.pos && f.ball.pos.y * sy > next.l) count++
+  }
+  return count
+}
+
+/** Switch league and/or half/full court. Positions scale with the court so
+ *  players keep their spots relative to the lines (proportional mapping).
+ *  Going full -> half removes everything in the back court. */
+export function changeCourt(doc: PlayDocument, league: League, courtType: CourtType): void {
+  const old = courtSize(doc.league, doc.courtType)
+  const next = courtSize(league, courtType)
+
+  // y scale maps the drawable length; when cutting a full court in half the
+  // front court maps onto the new half court
+  const sx = next.w / old.w
+  const sy =
+    doc.courtType === courtType
+      ? next.l / old.l
+      : courtType === 'full'
+        ? next.l / 2 / old.l // half -> full: old half court becomes the top half
+        : (next.l * 2) / old.l // full -> half (cut below)
+
+  const cut = doc.courtType === 'full' && courtType === 'half'
+
+  const mapPoint = (p: Point): Point => ({ x: p.x * sx, y: p.y * sy })
+  const out = (p: Point): boolean => cut && p.y > next.l + 1e-6
+
+  for (const f of doc.frames) {
+    for (const [id, pos] of Object.entries(f.positions)) {
+      const np = mapPoint(pos)
+      if (out(np)) delete f.positions[id]
+      else f.positions[id] = np
+    }
+    f.cones = f.cones.map((c) => ({ ...c, ...mapPoint(c) })).filter((c) => !out(c))
+    const kept: typeof f.actions = []
+    for (const a of f.actions) {
+      const np = a.path.map(mapPoint)
+      if (np.some(out)) continue
+      kept.push({ ...a, path: np })
+    }
+    const keptIds = new Set(kept.map((a) => a.id))
+    f.actions = kept
+    f.timeline = f.timeline.map((g) => g.filter((id) => keptIds.has(id))).filter((g) => g.length > 0)
+
+    if (f.ball.pos) {
+      const np = mapPoint(f.ball.pos)
+      f.ball.pos = out(np) ? { x: next.w / 2, y: next.l * 0.75 } : np
+    }
+    if (f.ball.holder && !f.positions[f.ball.holder]) {
+      f.ball = { holder: null, pos: { x: next.w / 2, y: next.l * 0.75 } }
+    }
+  }
+
+  // drop players that no longer appear in any frame
+  doc.players = doc.players.filter((p) => doc.frames.some((f) => f.positions[p.id]))
+
+  doc.league = league
+  doc.courtType = courtType
+}
