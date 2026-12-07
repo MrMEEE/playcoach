@@ -111,12 +111,7 @@ export default function Dashboard() {
     <div className="mx-auto h-full max-w-6xl overflow-y-auto px-4 py-6" onClick={() => setCreateOpen(false)}>
       <header className="mb-6 flex items-center gap-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-orange-700 shadow-lg shadow-orange-500/30">
-            <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M3 12h18M12 3c-4 6-4 12 0 18M12 3c4 6 4 12 0 18" />
-            </svg>
-          </div>
+          <img src="/icon-192.png" alt="PlayCoach" className="h-9 w-9 rounded-xl shadow-lg shadow-orange-500/20" />
           <h1 className="text-xl font-bold tracking-tight">PlayCoach</h1>
         </div>
         <div className="flex-1" />
