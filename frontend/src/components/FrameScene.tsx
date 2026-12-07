@@ -1,5 +1,5 @@
 import type { Action, Frame, PlayDocument, Point } from '../model/types'
-import { pathToSvg, zigzagPath } from '../model/playdoc'
+import { pathToSvg } from '../model/playdoc'
 import type { ActionStatus } from '../model/rules'
 import type { Selection } from '../store/editor'
 
@@ -32,6 +32,8 @@ function actionStroke(kind: Action['kind']): {
       return { dash: '0.35 0.25', marker: 'arrow' }
     case 'shoot':
       return { dash: '0.12 0.18', marker: 'arrow' }
+    case 'dribble':
+      return { dash: '0.02 0.3', marker: 'arrow' }
     case 'screen':
       return { marker: 'tee' }
     case 'handoff':
@@ -53,8 +55,7 @@ function ActionPath({
   onPointerDown?: (e: React.PointerEvent) => void
 }) {
   const { dash, marker } = actionStroke(action.kind)
-  const d =
-    action.kind === 'dribble' ? zigzagPath(action.path) : pathToSvg(action.path)
+  const d = pathToSvg(action.path)
   const color = selected ? SELECT_COLOR : ACTION_COLOR
   const markerId = marker === 'arrow' ? 'url(#pc-arrow)' : marker === 'tee' ? 'url(#pc-tee)' : undefined
 

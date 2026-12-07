@@ -3,7 +3,7 @@ import type { PlayDocument } from '../model/types'
 import { buildSchedule, sceneAt } from '../model/animate'
 import CourtSVG from '../components/CourtSVG'
 import { OFFENSE_COLOR, DEFENSE_COLOR, PLAYER_R } from '../components/FrameScene'
-import { pathToSvg, zigzagPath } from '../model/playdoc'
+import { pathToSvg } from '../model/playdoc'
 
 const SPEEDS = [0.5, 1, 2]
 
@@ -134,11 +134,18 @@ export default function PlaybackOverlay({
             .map((a) => (
               <path
                 key={a.id}
-                d={a.kind === 'dribble' ? zigzagPath(a.path) : pathToSvg(a.path)}
+                d={pathToSvg(a.path)}
                 stroke="#1f2937"
                 strokeOpacity={0.35}
                 strokeWidth={0.09}
-                strokeDasharray={a.kind === 'pass' || a.kind === 'shoot' ? '0.3 0.25' : undefined}
+                strokeDasharray={
+                  a.kind === 'pass' || a.kind === 'shoot'
+                    ? '0.3 0.25'
+                    : a.kind === 'dribble'
+                      ? '0.02 0.3'
+                      : undefined
+                }
+                strokeLinecap="round"
                 fill="none"
               />
             ))}

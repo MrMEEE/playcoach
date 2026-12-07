@@ -16,7 +16,7 @@ const I = (d: string) => (
 export const TOOLS: ToolDef[] = [
   { id: 'select', name: 'Select', key: 'V', icon: I('M4 3l7 17 2.5-6.5L20 11z') },
   { id: 'move', name: 'Move', key: 'M', icon: I('M4 18 Q 10 14 13 9 M13 9 l-3.2 .8 M13 9 l.6 3.4') },
-  { id: 'dribble', name: 'Dribble', key: 'D', icon: I('M4 18 l3 -3 -2 -3 3 -3 -2 -3 M6 6 l4 -2 M10 4 l-2.8 1.6 M10 4 l-1 3') },
+  { id: 'dribble', name: 'Dribble', key: 'D', icon: I('M4.5 18 l.01 0 M7.5 15.4 l.01 0 M10.5 12.8 l.01 0 M13.5 10.2 l.01 0 M16.5 7.6 l-3.2 .5 M16.5 7.6 l-.5 3.2') },
   { id: 'pass', name: 'Pass', key: 'P', icon: I('M4 17 l5 -4 M12 10 l4 -3 M16 7 l-3.2 .4 M16 7 l-.8 3.2') },
   { id: 'screen', name: 'Screen', key: 'S', icon: I('M4 18 Q 10 15 14 10 M11 6 l6 5') },
   { id: 'shoot', name: 'Shoot', key: 'F', icon: I('M5 19 L17 7 M17 7 l-3.5 .5 M17 7 l-.5 3.5 M19 4 a1.5 1.5 0 1 0 .01 0') },

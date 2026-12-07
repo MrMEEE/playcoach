@@ -68,6 +68,22 @@ export default function FrameStrip() {
             </div>
           </button>
 
+          {/* delete button on the selected frame */}
+          {i === frameIndex && doc.frames.length > 1 && (
+            <button
+              title="Delete frame"
+              onClick={(e) => {
+                e.stopPropagation()
+                deleteFrame(i)
+              }}
+              className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-zinc-900/85 text-zinc-400 shadow backdrop-blur transition-colors hover:bg-red-500/20 hover:text-red-400"
+            >
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+
           {menuFor === i && (
             <div className="absolute left-full top-0 z-30 ml-2 w-44 rounded-xl border border-zinc-700 bg-zinc-900 p-1 shadow-2xl">
               <MenuItem label="Advance frame" hint="players end up" onClick={() => addFrame('advance', i)} />
