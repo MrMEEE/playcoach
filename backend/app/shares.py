@@ -224,7 +224,7 @@ def get_shared(
 
 
 def _solid_png(size: int, rgb: tuple[int, int, int]) -> bytes:
-    """Minimal solid-color PNG without external imaging deps."""
+    """Minimal solid-color PNG fallback without external imaging deps."""
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         return (
@@ -240,9 +240,16 @@ def _solid_png(size: int, rgb: tuple[int, int, int]) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
 
 
+_ASSETS = os.path.join(os.path.dirname(__file__), "assets")
+
+
 @router.get("/api/s/{slug}/icon.png")
 def share_icon(slug: str, size: int = 192) -> Response:
     size = 512 if size >= 512 else 192
+    path = os.path.join(_ASSETS, f"icon-{size}.png")
+    if os.path.exists(path):
+        with open(path, "rb") as fh:
+            return Response(content=fh.read(), media_type="image/png")
     return Response(content=_solid_png(size, (234, 88, 12)), media_type="image/png")
 
 
