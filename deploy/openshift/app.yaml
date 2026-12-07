@@ -14,7 +14,7 @@ parameters:
     description: Immutable web image reference (internal registry digest)
     required: true
   - name: ROUTE_HOST
-    value: playcoach.apps.okd.outerrim.lan
+    value: playcoach.mrmeee.dk
   - name: STORAGE_CLASS
     description: StorageClass for the data PVC (cluster-specific)
     required: true

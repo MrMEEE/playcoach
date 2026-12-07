@@ -56,7 +56,7 @@ oc process --local -f deploy/openshift/app.yaml \
   -p API_IMAGE=API_IMAGE_WITH_DIGEST \
   -p WEB_IMAGE=WEB_IMAGE_WITH_DIGEST \
   -p STORAGE_CLASS=YOUR_STORAGE_CLASS \
-  -p ROUTE_HOST=playcoach.apps.YOUR_CLUSTER_DOMAIN | oc apply -f -
+  -p ROUTE_HOST=playcoach.mrmeee.dk | oc apply -f -
 oc rollout status deployment/playcoach-api
 oc rollout status deployment/playcoach-web
 ```
